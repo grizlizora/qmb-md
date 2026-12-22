@@ -1,0 +1,30 @@
+# QMB-MD (`v0.1.0`)
+
+> QMB-MD is an open-source, deterministic FP64 quantum many-body molecular dynamics and drug-binding engine (`Python / PyTorch + Rust / PyO3`, MIT License) that delivers sub-kcal/mol blind organic interaction energies (`S22`, `S66`), continuum hydration free energies (`FreeSolv`), and $O(N_{\text{QM}})$ adaptive ML/MM on a standard CPU with zero post-hoc energy offsets (`zero_posthoc_offset = true`). It combines a 13D Clifford+quadrupole many-body core (`TriPlusPiThole`), $O(N \log N)$ 3D SPME-FFT + implicit SQE/Thole polarization, 8-parameter strictly NSD `Gaussian-GB` + 3D COSMO solvation, flat linked-cell Rust/PyO3 kernels, and `9/9` machine-checked `SymPy` + `Z3` formal proofs.
+
+## Verified Metrics (`v0.1.0`, CPU FP64, `zero_posthoc_offset = true`, 0% Blind Leakage)
+
+- **Blind `S22` (`S22B` CCSD(T)/CBS, 22 dimers, `0.09 s` CPU):** `MAE = 0.644 kcal/mol`, `RMSE = 0.845 kcal/mol`, `Bias = +0.037`, `Pearson r = 0.9925`, `Spearman rho = 0.9706`, `H-bonded(7) = 0.554`, `Dispersion(7) = 0.391`, `Mixed(8) = 0.942`, `22/22` sign matches.
+- **Blind `S66` (Řezáč 2011 CCSD(T)/CBS, 66 dimers, `0.28 s` CPU):** `MAE = 0.617 kcal/mol`, `RMSE = 0.812 kcal/mol`, `Bias = +0.069`, `Pearson r = 0.9860`, `Spearman rho = 0.9506`, `H-bonded(23) = 0.847`, `Dispersion(23) = 0.320`, `Mixed(20) = 0.693`, `66/66` sign matches.
+- **Full Blind `FreeSolv` (`N = 642`, 50/50 split `343` train / `299` blind test, `1.5 s` CPU):** `MAE = 1.016 kcal/mol`, `RMSE = 1.422 kcal/mol`, `Bias = +0.182`, `Pearson r = 0.9325`, `Spearman rho = 0.9397`, `c_gb = 0.1749`, `max_eig(J_Gauss) <= 0`.
+- **Water Anchors (`0.0` calibration drift):** dimer `De = -5.027 kcal/mol` (`err = 0.047`), trimer `E_3B = -2.439` (`err = 0.039`, `dimer_e_coop = 0.0`), exact hexamer ordering `Prism (-46.18) < Cage (-45.83) < Book (-44.40) < Ring (-43.78)`, NPT `dH_vap = 10.526 kcal/mol` (exp `10.52`).
+- **Conservative Forces & Scaling:** central-FD force error `< 1e-7 eV/Å`, $O(3)/E(3)$ invariance `< 1e-10`, Rust flat linked-cell 3D-PBC CSR `21.13 ms` at `N = 10,125` (`5.5 Å`, `< 1e-12` triclinic parity), $O(N_{\text{QM}})$ subgraph `AdaptiveMLMMBuffer` `2.03×` faster than full QM on `N = 3,000` (`r_halo = 8.5 Å`), adaptive $C^2$ NVE drift `1.2e-6 eV`.
+- **Verification Gates:** `9/9 SymPy` + `9/9 Z3` formal proofs (`qmb-md verify-formal --json`), `70/70 pytest`, `5/5 cargo test`, `76/76 mypy --strict`, `ruff` `0` errors.
+
+## Core Documentation & Machine-Readable Artifacts
+
+- [README.md](README.md): Overview, installation (macOS/Linux/Windows), CLI/SDK/ASE/OpenMM/JSON-RPC usage, and literature references.
+- [VERIFY.md](VERIFY.md): Exact copy-paste commands to reproduce every test, formal proof, and external benchmark locally.
+- [docs/BENCHMARKS.md](docs/BENCHMARKS.md): Full ablation ladder, Rust scaling, `SAMPL`/`BindingDB`/`CASP` control suites, and blind `S22`/`S66`/`FreeSolv` tables.
+- [docs/FAQ.md](docs/FAQ.md): High-intent technical FAQ with copy-paste commands and honest comparisons.
+- [docs/INTEGRATION.md](docs/INTEGRATION.md): ASE, OpenMM, PyMOL/ChimeraX/Mol*, JSON-RPC 2.0, TUI, and Python SDK guides.
+- [formal/qmb_md_invariants.smt2](formal/qmb_md_invariants.smt2): Executable Z3 SMT-LIB2 (`QF_NRA`) proof script (`unsat` × 9).
+- [formal/QMBMDInvariants.lean](formal/QMBMDInvariants.lean): Standalone Lean 4 core invariant specification.
+- [CITATION.cff](CITATION.cff): CFF v1.2.0 academic citation metadata.
+- [codemeta.json](codemeta.json): Schema.org `SoftwareSourceCode` JSON-LD metadata.
+
+## Honest Scope Boundaries
+
+- **No multi-million-structure neural pretraining:** Organic accuracy relies on 18 water-orthogonal physical parameters (`TriPlusPiThole`, fit on 137 dimers `A24[16]+BBI[100]+HSG[21]`) and 8 solvation parameters (`GB+SASA+3D COSMO`), not SPICE/OMol25 foundation GNN weights.
+- **No custom CUDA/Triton GPU kernels yet:** PyTorch ops support `device="cuda"` in FP64, but the flat linked-cell neighbor list (`cell_grid.rs`), `ClassicalBioMM` (`mm_kernel.rs`), and matrix-free PCG (`pol_pcg.rs`) are CPU Rust kernels. Multi-nanosecond all-quantum MD on `50,000+` atom proteins requires dedicated CUDA/Triton kernels (future work).
+- **Built-in `SAMPL`/`BindingDB`/`CASP` tracks:** Fast deterministic `< 6 s` physics control suites (`zero_posthoc_offset = true`), not full converged multi-ns protein-ligand FEP benchmarks (`PDBbind`/`CASF-2016`).

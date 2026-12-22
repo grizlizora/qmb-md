@@ -1,0 +1,74 @@
+name: QMB-MD Cross-OS CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    name: ${{ matrix.os }} (Python 3.12 + Rust)
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15, windows-latest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install CPU PyTorch and dev tools (Linux / Windows)
+        if: runner.os != 'macOS'
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch
+          python -m pip install numpy sympy maturin pytest mypy ruff
+
+      - name: Install PyTorch and dev tools (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch numpy sympy maturin pytest mypy ruff
+
+      - name: Build Rust PyO3 core and install wheel
+        run: |
+          maturin build --release --out dist
+          python -c "import glob, subprocess, sys; whls = sorted(glob.glob('dist/*.whl')); assert len(whls) == 1, whls; subprocess.check_call([sys.executable, '-m', 'pip', 'install', '--no-deps', '--force-reinstall', whls[0]])"
+
+      - name: Run Rust unit tests
+        working-directory: rust_core
+        run: cargo test --verbose
+
+      - name: Install Z3 SMT solver (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y z3
+
+      - name: Run full pytest suite
+        run: pytest -v tests/
+
+      - name: Run static typing and lint (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          mypy --strict src/
+          ruff check .
+
+      - name: Run CLI and JSON-RPC 2.0 smoke checks
+        run: |
+          qmb-md --help
+          qmb-md bench --quick --holographic-sampl
+          qmb-md verify-formal --json
+          python -c "import json, os, shutil, subprocess; exe = shutil.which('qmb-md'); assert exe, 'qmb-md not on PATH'; vf = json.loads(subprocess.run([exe, 'verify-formal', '--json'], text=True, capture_output=True, check=True).stdout); assert vf['all_theorems_proved'] is True and vf['sympy_proofs_passed'] == 9; assert (os.environ.get('RUNNER_OS') != 'Linux') or (vf['z3_available'] is True and vf['z3_proofs_passed'] == 9); p = subprocess.run([exe, 'rpc'], input=json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'capabilities', 'params': {}}) + '\n', text=True, capture_output=True, check=True); resp = json.loads(p.stdout.strip()); print(resp); assert resp['result']['rust_core_active'] is True and resp['result']['fp64'] is True and resp['result']['zero_posthoc_offset'] is True"

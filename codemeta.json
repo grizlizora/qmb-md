@@ -1,0 +1,46 @@
+{
+  "@context": "https://doi.org/10.5063/schema/codemeta-2.0",
+  "@type": "SoftwareSourceCode",
+  "name": "QMB-MD",
+  "description": "Deterministic FP64 quantum many-body molecular dynamics and drug-binding engine (Python/PyTorch + Rust/PyO3) featuring a 13D Clifford+quadrupole core, O(N log N) SPME-FFT + SQE/Thole polarization, 8-parameter NSD Gaussian-GB + 3D COSMO solvation, O(N_QM) subgraph adaptive ML/MM, and 9/9 SymPy + Z3 formal proofs.",
+  "version": "0.1.0",
+  "datePublished": "2026-12-21",
+  "license": "https://spdx.org/licenses/MIT.html",
+  "codeRepository": "https://github.com/grizlizora/qmb-md",
+  "url": "https://github.com/grizlizora/qmb-md",
+  "programmingLanguage": [
+    "Python",
+    "Rust"
+  ],
+  "operatingSystem": [
+    "macOS",
+    "Linux",
+    "Windows"
+  ],
+  "runtimePlatform": "Python >= 3.10",
+  "softwareRequirements": [
+    "torch >= 2.2",
+    "numpy >= 1.26",
+    "sympy >= 1.12"
+  ],
+  "author": [
+    {
+      "@type": "Person",
+      "givenName": "Roman",
+      "familyName": "Vaida",
+      "url": "https://github.com/grizlizora"
+    }
+  ],
+  "keywords": [
+    "molecular-dynamics",
+    "computational-chemistry",
+    "polarizable-force-field",
+    "quantum-many-body",
+    "drug-binding",
+    "implicit-solvation",
+    "formal-verification",
+    "rust",
+    "pytorch",
+    "free-energy"
+  ]
+}

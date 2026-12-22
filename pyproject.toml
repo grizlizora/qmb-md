@@ -1,0 +1,52 @@
+[build-system]
+requires = ["maturin>=1.7,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "qmb-md"
+version = "0.1.0"
+description = "Quantum Many-Body Molecular Dynamics Hybrid Engine (Python/PyTorch FP64 + Rust/PyO3)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "numpy>=1.26",
+    "sympy>=1.12",
+    "torch>=2.2",
+]
+
+[project.scripts]
+qmb-md = "qmb_md.cli:main"
+
+[project.optional-dependencies]
+dev = [
+    "maturin>=1.7",
+    "mypy>=1.10",
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[tool.maturin]
+manifest-path = "rust_core/Cargo.toml"
+module-name = "qmb_md._rust_core"
+python-source = "src"
+features = ["extension-module"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_configs = true
+disallow_any_generics = true
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]

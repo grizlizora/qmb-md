@@ -1,0 +1,34 @@
+cff-version: 1.2.0
+message: "If you use QMB-MD in research or benchmarks, please cite it using the metadata below."
+type: software
+title: "QMB-MD: Quantum Many-Body Molecular Dynamics & Drug-Binding Engine"
+version: "0.1.0"
+date-released: "2026-12-21"
+license: MIT
+repository-code: "https://github.com/grizlizora/qmb-md"
+url: "https://github.com/grizlizora/qmb-md"
+authors:
+  - family-names: "Vaida"
+    given-names: "Roman"
+abstract: >-
+  QMB-MD is a deterministic FP64 quantum many-body molecular dynamics and
+  drug-binding engine written in Python/PyTorch and Rust/PyO3. It combines a
+  13D Clifford+quadrupole many-body core (TriPlusPiThole), O(N log N) 3D
+  SPME-FFT electrostatics with implicit SQE and pi-gated Thole polarization,
+  8-parameter strictly NSD Gaussian-GB plus multi-directional 3D COSMO
+  solvation, O(N_QM) C2-conservative subgraph adaptive ML/MM, flat 3D
+  linked-cell Rust neighbor lists, and 9/9 machine-checked SymPy and Z3
+  formal physical proofs.
+keywords:
+  - molecular-dynamics
+  - computational-chemistry
+  - quantum-chemistry
+  - drug-binding
+  - polarizable-force-field
+  - implicit-solvation
+  - formal-verification
+  - rust-pyo3
+  - pytorch
+  - free-energy-perturbation
+  - spme-ewald
+  - many-body-potential
